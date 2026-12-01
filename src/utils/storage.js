@@ -1,4 +1,4 @@
-import { generateKeyPairJwk, signData, sha256Hex } from './crypto';
+import { generateKeyPairJwk, signData, sha256Hex } from './crypto.js';
 
 const KEYS = {
   ADMIN_KEY: 'na_admin_key',
