@@ -1,31 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
-import jsQR from 'jsqr';
-import QRCode from 'qrcode';
-import { Camera, Upload, Download, AlertTriangle } from 'lucide-react';
-import { verifySignature, sha256Hex } from '../../utils/crypto';
-import { getStorage, setStorage, addAuditLog, KEYS } from '../../utils/storage';
+import { useEffect, useRef, useState } from "react";
+import jsQR from "jsqr";
+import { Camera, Upload, AlertTriangle } from "lucide-react";
+import { verifySignature, sha256Hex } from "../../utils/crypto";
+import { getStorage, setStorage, addAuditLog, KEYS } from "../../utils/storage";
 
 export default function ScanVerifikasi() {
   const [cameraActive, setCameraActive] = useState(false);
-  const [cameraError, setCameraError] = useState('');
+  const [cameraError, setCameraError] = useState("");
   const [scanResult, setScanResult] = useState(null);
-  const [savedNotice, setSavedNotice] = useState('');
+  const [savedNotice, setSavedNotice] = useState("");
 
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const fileInputRef = useRef(null);
 
   const evaluateQrText = async (rawText) => {
-    setSavedNotice('');
+    setSavedNotice("");
     let parsed;
     try {
       parsed = JSON.parse(rawText);
     } catch {
       setScanResult({
-        status: 'TIDAK VALID',
-        reason: 'Format QR tidak valid atau bukan nota digital sistem',
+        status: "TIDAK VALID",
+        reason: "Format QR tidak valid atau bukan nota digital sistem",
         raw: rawText,
-        verifiedAt: new Date().toLocaleString('id-ID'),
+        verifiedAt: new Date().toLocaleString("id-ID"),
       });
       return;
     }
@@ -33,9 +32,9 @@ export default function ScanVerifikasi() {
     const { data, sig, meta } = parsed || {};
     if (!data || !sig || !data.storeId || !data.invoiceNo) {
       setScanResult({
-        status: 'TIDAK VALID',
-        reason: 'Struktur data nota atau tanda tangan tidak lengkap',
-        verifiedAt: new Date().toLocaleString('id-ID'),
+        status: "TIDAK VALID",
+        reason: "Struktur data nota atau tanda tangan tidak lengkap",
+        verifiedAt: new Date().toLocaleString("id-ID"),
       });
       return;
     }
@@ -45,26 +44,26 @@ export default function ScanVerifikasi() {
 
     if (!store) {
       setScanResult({
-        status: 'TIDAK VALID',
-        reason: 'Nota berasal dari toko yang tidak terdaftar di direktori',
+        status: "TIDAK VALID",
+        reason: "Nota berasal dari toko yang tidak terdaftar di direktori",
         data,
         sig,
         meta,
         storeName: data.storeId,
-        verifiedAt: new Date().toLocaleString('id-ID'),
+        verifiedAt: new Date().toLocaleString("id-ID"),
       });
       return;
     }
 
-    if (store.status === 'Dicabut') {
+    if (store.status === "Dicabut") {
       setScanResult({
-        status: 'KUNCI DICABUT',
-        reason: `Toko tidak lagi terpercaya (${store.revokedReason || 'kunci dicabut'})`,
+        status: "KUNCI DICABUT",
+        reason: `Toko tidak lagi terpercaya (${store.revokedReason || "kunci dicabut"})`,
         data,
         sig,
         meta,
         storeName: store.name,
-        verifiedAt: new Date().toLocaleString('id-ID'),
+        verifiedAt: new Date().toLocaleString("id-ID"),
       });
       return;
     }
@@ -72,13 +71,13 @@ export default function ScanVerifikasi() {
     const isSigValid = await verifySignature(data, sig, store.publicKeyJwk);
     if (!isSigValid) {
       setScanResult({
-        status: 'TIDAK VALID',
-        reason: 'Tanda tangan tidak cocok — isi nota telah diubah',
+        status: "TIDAK VALID",
+        reason: "Tanda tangan tidak cocok — isi nota telah diubah",
         data,
         sig,
         meta,
         storeName: store.name,
-        verifiedAt: new Date().toLocaleString('id-ID'),
+        verifiedAt: new Date().toLocaleString("id-ID"),
       });
       return;
     }
@@ -86,32 +85,32 @@ export default function ScanVerifikasi() {
     const noteHash = await sha256Hex({ data, sig });
     const existing = getStorage(KEYS.VERIFICATIONS, []);
     const isDuplicate = existing.some(
-      (item) => item.noteHash === noteHash || item.invoiceNo === data.invoiceNo
+      (item) => item.noteHash === noteHash || item.invoiceNo === data.invoiceNo,
     );
 
     if (isDuplicate) {
       setScanResult({
-        status: 'GANDA',
-        reason: 'Nota ini sudah pernah dicatat sebelumnya',
+        status: "GANDA",
+        reason: "Nota ini sudah pernah dicatat sebelumnya",
         data,
         sig,
         meta,
         noteHash,
         storeName: store.name,
-        verifiedAt: new Date().toLocaleString('id-ID'),
+        verifiedAt: new Date().toLocaleString("id-ID"),
       });
       return;
     }
 
     setScanResult({
-      status: 'VALID',
-      reason: 'Tanda tangan toko cocok',
+      status: "VALID",
+      reason: "Tanda tangan toko cocok",
       data,
       sig,
       meta,
       noteHash,
       storeName: store.name,
-      verifiedAt: new Date().toLocaleString('id-ID'),
+      verifiedAt: new Date().toLocaleString("id-ID"),
     });
   };
 
@@ -124,7 +123,7 @@ export default function ScanVerifikasi() {
     const startCamera = async () => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' },
+          video: { facingMode: "environment" },
         });
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -137,7 +136,7 @@ export default function ScanVerifikasi() {
           if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
             canvas.width = video.videoWidth;
             canvas.height = video.videoHeight;
-            const ctx = canvas.getContext('2d');
+            const ctx = canvas.getContext("2d");
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
             const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
             const code = jsQR(imgData.data, imgData.width, imgData.height);
@@ -151,7 +150,9 @@ export default function ScanVerifikasi() {
         };
         animationId = requestAnimationFrame(tick);
       } catch {
-        setCameraError('Kamera tidak tersedia atau izin ditolak. Gunakan unggah gambar QR.');
+        setCameraError(
+          "Kamera tidak tersedia atau izin ditolak. Gunakan unggah gambar QR.",
+        );
         setCameraActive(false);
       }
     };
@@ -172,10 +173,10 @@ export default function ScanVerifikasi() {
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const canvas = document.createElement('canvas');
+        const canvas = document.createElement("canvas");
         canvas.width = img.width;
         canvas.height = img.height;
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0);
         const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const code = jsQR(imgData.data, imgData.width, imgData.height);
@@ -183,23 +184,24 @@ export default function ScanVerifikasi() {
           evaluateQrText(code.data);
         } else {
           setScanResult({
-            status: 'TIDAK VALID',
-            reason: 'QR tidak terbaca pada gambar yang diunggah',
-            verifiedAt: new Date().toLocaleString('id-ID'),
+            status: "TIDAK VALID",
+            reason: "QR tidak terbaca pada gambar yang diunggah",
+            verifiedAt: new Date().toLocaleString("id-ID"),
           });
         }
       };
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
-    e.target.value = '';
+    e.target.value = "";
   };
 
   const handleRecordNote = async () => {
     if (!scanResult || !scanResult.data) return;
     const records = getStorage(KEYS.VERIFICATIONS, []);
     const noteHash =
-      scanResult.noteHash || (await sha256Hex({ data: scanResult.data, sig: scanResult.sig }));
+      scanResult.noteHash ||
+      (await sha256Hex({ data: scanResult.data, sig: scanResult.sig }));
 
     const newRecord = {
       id: crypto.randomUUID(),
@@ -213,29 +215,15 @@ export default function ScanVerifikasi() {
       status: scanResult.status,
       reason: scanResult.reason,
       verifiedAt: scanResult.verifiedAt,
-      note: '',
+      note: "",
     };
 
     setStorage(KEYS.VERIFICATIONS, [newRecord, ...records]);
     await addAuditLog(
-      'Verifier Keuangan',
-      `Catat hasil verifikasi ${newRecord.invoiceNo} (${newRecord.status})`
+      "Verifier Keuangan",
+      `Catat hasil verifikasi ${newRecord.invoiceNo} (${newRecord.status})`,
     );
-    setSavedNotice('Nota berhasil dicatat ke Hasil Verifikasi.');
-  };
-
-  // Helper pengujian cepat untuk mengunduh contoh gambar QR valid / dimanipulasi
-  const downloadSampleQr = async (tampered = false) => {
-    const sample = getStorage(KEYS.SAMPLE_QR, null);
-    if (!sample) return;
-    const payload = tampered
-      ? { ...sample, data: { ...sample.data, total: 950000 } }
-      : sample;
-    const dataUrl = await QRCode.toDataURL(JSON.stringify(payload), { width: 320, margin: 2 });
-    const link = document.createElement('a');
-    link.href = dataUrl;
-    link.download = tampered ? 'contoh-qr-palsu.png' : 'contoh-qr-valid.png';
-    link.click();
+    setSavedNotice("Nota berhasil dicatat ke Hasil Verifikasi.");
   };
 
   return (
@@ -249,7 +237,10 @@ export default function ScanVerifikasi() {
       <div className="rounded-xl border border-dashed border-gray-300 bg-gray-100 p-4 text-center">
         {cameraActive ? (
           <div className="space-y-2">
-            <video ref={videoRef} className="mx-auto max-h-60 w-full rounded-lg object-cover" />
+            <video
+              ref={videoRef}
+              className="mx-auto max-h-60 w-full rounded-lg object-cover"
+            />
             <canvas ref={canvasRef} className="hidden" />
             <button
               type="button"
@@ -264,11 +255,13 @@ export default function ScanVerifikasi() {
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl border-2 border-gray-800">
               <Camera className="h-6 w-6 text-gray-800" />
             </div>
-            <p className="mt-3 text-xs text-gray-600">Arahkan kamera ke QR nota</p>
+            <p className="mt-3 text-xs text-gray-600">
+              Arahkan kamera ke QR nota
+            </p>
             <button
               type="button"
               onClick={() => {
-                setCameraError('');
+                setCameraError("");
                 setCameraActive(true);
               }}
               className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
@@ -306,9 +299,9 @@ export default function ScanVerifikasi() {
         <div className="rounded-xl border border-gray-300 bg-white p-4 shadow-xs">
           <span
             className={`inline-block rounded-md px-2.5 py-1 text-xs font-bold tracking-wide ${
-              scanResult.status === 'VALID'
-                ? 'bg-slate-900 text-white'
-                : 'border border-gray-800 bg-gray-100 text-gray-900'
+              scanResult.status === "VALID"
+                ? "bg-slate-900 text-white"
+                : "border border-gray-800 bg-gray-100 text-gray-900"
             }`}
           >
             {scanResult.status}
@@ -320,15 +313,20 @@ export default function ScanVerifikasi() {
                 {scanResult.storeName} · {scanResult.data.invoiceNo}
               </p>
               <p className="text-xs text-gray-700">
-                {scanResult.data.date} · {(scanResult.data.items || []).length} item · Rp{' '}
-                {Number(scanResult.data.total || 0).toLocaleString('id-ID')}
+                {scanResult.data.date} · {(scanResult.data.items || []).length}{" "}
+                item · Rp{" "}
+                {Number(scanResult.data.total || 0).toLocaleString("id-ID")}
               </p>
             </div>
           ) : null}
 
           <p className="mt-1.5 text-xs text-gray-600">{scanResult.reason}</p>
 
-          {savedNotice && <p className="mt-2 text-xs font-medium text-emerald-700">{savedNotice}</p>}
+          {savedNotice && (
+            <p className="mt-2 text-xs font-medium text-emerald-700">
+              {savedNotice}
+            </p>
+          )}
 
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button
@@ -343,7 +341,7 @@ export default function ScanVerifikasi() {
               type="button"
               onClick={() => {
                 setScanResult(null);
-                setSavedNotice('');
+                setSavedNotice("");
               }}
               className="rounded-lg border border-gray-300 bg-white py-2.5 text-xs font-semibold text-gray-800"
             >
@@ -352,43 +350,6 @@ export default function ScanVerifikasi() {
           </div>
         </div>
       )}
-
-      {/* Panduan 4 Status */}
-      <div className="space-y-2 pt-1">
-        <p className="text-xs font-medium text-gray-500">Status lain yang bisa muncul</p>
-        <div className="rounded-lg border border-gray-800 bg-white px-3 py-2 text-xs">
-          <span className="font-bold">TIDAK VALID:</span> nota diubah atau bukan dari toko terdaftar
-        </div>
-        <div className="rounded-lg border border-dashed border-gray-500 bg-white px-3 py-2 text-xs">
-          <span className="font-bold">GANDA:</span> nota ini sudah pernah dicatat
-        </div>
-        <div className="rounded-lg border border-dotted border-gray-500 bg-white px-3 py-2 text-xs">
-          <span className="font-bold">KUNCI DICABUT:</span> toko tidak lagi terpercaya
-        </div>
-      </div>
-
-      {/* Alat Bantu Pengujian Cepat */}
-      <div className="rounded-xl border border-gray-200 bg-gray-50 p-3">
-        <p className="text-[11px] font-semibold text-gray-600">
-          Alat Uji Cepat (Unduh QR dari Seed Data):
-        </p>
-        <div className="mt-2 flex gap-2">
-          <button
-            type="button"
-            onClick={() => downloadSampleQr(false)}
-            className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-gray-300 bg-white py-1.5 text-[11px] font-medium text-gray-800"
-          >
-            <Download className="h-3 w-3" /> QR Valid
-          </button>
-          <button
-            type="button"
-            onClick={() => downloadSampleQr(true)}
-            className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-gray-300 bg-white py-1.5 text-[11px] font-medium text-gray-800"
-          >
-            <Download className="h-3 w-3" /> QR Nominal Diubah
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

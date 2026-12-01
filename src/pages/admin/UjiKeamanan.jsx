@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { signData, verifySignature, sha256Hex } from '../../utils/crypto';
-import { getStorage, addAuditLog, KEYS } from '../../utils/storage';
+import { generateKeyPairJwk, signData, verifySignature, sha256Hex } from '../../utils/crypto';
+import { addAuditLog } from '../../utils/storage';
 
 const SCENARIO_LIST = [
   {
@@ -47,16 +47,13 @@ export default function UjiKeamanan() {
 
   const handleRunTest = async () => {
     const count = Math.max(1, Math.min(5000, Number(trials) || 1000));
-    const directory = getStorage(KEYS.DIRECTORY, null);
-    const activeStore = directory?.stores?.find((s) => s.status === 'Aktif');
-    const privKey = directory?.demoStorePrivateKey;
-    const pubKey = activeStore?.publicKeyJwk;
-
-    if (!privKey || !pubKey) return;
 
     setRunning(true);
     // Beri jeda 1 frame agar status tombol ter-render sebelum loop berjalan
     await new Promise((r) => setTimeout(r, 30));
+
+    const { publicKeyJwk: pubKey, privateKeyJwk: privKey } = await generateKeyPairJwk();
+    const testStoreId = 'TOKO-SIMULASI';
 
     const encoder = new TextEncoder();
     const rows = [];
@@ -85,7 +82,7 @@ export default function UjiKeamanan() {
       for (let i = 0; i < count; i += 1) {
         const baseData = {
           v: 1,
-          storeId: activeStore.storeId,
+          storeId: testStoreId,
           invoiceNo: `NB-UJI-${sc.id.toUpperCase()}-${i}`,
           date: '29-11-2026',
           items: [{ name: 'Produk Uji', qty: 1, price: 50000 }],
